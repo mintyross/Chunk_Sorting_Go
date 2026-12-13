@@ -1,10 +1,17 @@
 // Rostyslav Hrabenko 260ADB166
-// Resources used: <every AI tool, website and book you used; details in comments where you used them>
+// Resources used:
+// https://go.dev/tour/welcome/1 - old, trusty tour of go. Helped a lot.
+// https://www.geeksforgeeks.org/go-language/goroutines-concurrency-in-golang/ - concurrency details for grade 8, anonymus routines, syncing routines
+// https://pkg.go.dev/strconv - string conversions for grade 10. Which library to connect.
+// https://www.geeksforgeeks.org/go-language/auto-format-go-programming-language-source-code-with-gofmt/ - how to use gofmt autoformat
 
 package main
 
 import (
-    "sync"
+	"fmt"
+	"strconv"
+	"strings"
+	"sync"
 )
 
 // Fill in your details: plain ASCII, no spaces (for example "Anna", "Berzina", "221RDB123").
@@ -36,20 +43,33 @@ func SplitChunks(nums []int, k int) [][]int {
 		return nil
 	}
 
+	// Total number of elements
 	n := len(nums)
+
+	// How many elements there are in a slice
 	baseSize := n / k
-	extra := n % k // The first 'extra' chunks get 1 additional element
+
+	// Extra chunks get 1 additional element
+	extra := n % k
 
 	chunks := make([][]int, k)
 	start := 0
 
 	for i := 0; i < k; i++ {
 		size := baseSize
+
+		// Chunk sizes differ by at most 1
 		if i < extra {
 			size++
 		}
+
+		// Stopping index
 		end := start + size
+
+		// Splitting chunks
 		chunks[i] = nums[start:end]
+
+		// Start new chunk where old one's ended
 		start = end
 	}
 
@@ -81,19 +101,14 @@ func MergeTwo(a, b []int) []int {
 
 // MergeAll merges any number of sorted chunks into one sorted slice.  (grade 7)
 func MergeAll(chunks [][]int) []int {
-	len_chunks := len(chunks)
-
-	if len_chunks == 0 {
+	if len(chunks) == 0 {
 		return []int{}
 	}
-	
-	merged := make([]int, len_chunks)
 
-	// Merge slices one by one
+	merged := []int{}
 	for _, chunk := range chunks {
 		merged = MergeTwo(merged, chunk)
 	}
-
 	return merged
 }
 
@@ -101,9 +116,14 @@ func MergeAll(chunks [][]int) []int {
 // and returns only after all of them have finished.                   (grade 8)
 // https://www.geeksforgeeks.org/go-language/goroutines-concurrency-in-golang/
 func SortChunks(chunks [][]int, sortFn func([]int)) {
+
+	// Creates the counter to track how many goroutines are still running.
 	var wg sync.WaitGroup
 	for _, chunk := range chunks {
-		wg.Add(1) // one more goroutine to wait for (before starting it!)
+		// Adds 1 to the counter before starting the goroutine.
+		wg.Add(1)
+
+		// Anonymus routine
 		go func(c []int) {
 			defer wg.Done() // this goroutine is finished
 			sortFn(c)
@@ -111,7 +131,6 @@ func SortChunks(chunks [][]int, sortFn func([]int)) {
 	}
 	wg.Wait() // blocks until every Done() has happened
 }
-
 
 // ConcurrentSort returns a new sorted slice with the numbers from nums,
 // using ChunkCount, SplitChunks, SortChunks (with SortChunk) and MergeAll.
@@ -134,7 +153,25 @@ func ConcurrentSort(nums []int) []int {
 
 // ParseNumbers reads one integer per line from text. Blank lines are
 // skipped. An invalid line returns an error that names its line number. (grade 10)
+// https://pkg.go.dev/strconv
 func ParseNumbers(text string) ([]int, error) {
-	// TODO
-	return nil, nil
+	lines := strings.Split(text, "\n")
+	nums := []int{}
+
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue // skip blank lines
+		}
+		// String to integer
+		n, err := strconv.Atoi(trimmed)
+
+		// Oh no, an Error!
+		if err != nil {
+			return nil, fmt.Errorf("line %d: %w", i+1, err)
+		}
+		nums = append(nums, n)
+	}
+
+	return nums, nil
 }
